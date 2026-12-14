@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>คำนวณขนาดระบบสูบน้ำโซลาร์เซลล์</title>
+<meta name="claude:search" content="เครื่องมือคำนวณและเลือกขนาดระบบสูบน้ำพลังงานแสงอาทิตย์สำหรับทีมขาย กรอกข้อมูลหน้างานแล้วได้อัตราการไหล เฮดรวม รุ่นปั๊ม ขนาดแผงโซลาร์ อินเวอร์เตอร์ และผลตรวจผ่าน/ไม่ผ่าน คล้ายเครื่องคิดเลขออกแบบโซลาร์ปั๊ม (solar pump sizing calculator) ข้อมูลสินค้าเป็นตัวอย่างจำลอง">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eaf1f4;--c:#fff;--t:#10222d;--m:#556879;--b:#d3dee5;--a:#0a6e8a;--ok:#157a43;--no:#c62828;--wn:#9a5b00;--sf:#f3f8fa;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d161c;--c:#15222b;--t:#e6eef3;--m:#93a6b4;--b:#273845;--a:#4fc0e0;--ok:#4cc27d;--no:#ff7b72;--wn:#e8a548;--sf:#1a2a35;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d161c;--c:#15222b;--t:#e6eef3;--m:#93a6b4;--b:#273845;--a:#4fc0e0;--ok:#4cc27d;--no:#ff7b72;--wn:#e8a548;--sf:#1a2a35;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t);font:15px/1.55 Sarabun,"Noto Sans Thai",system-ui,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--c)}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--c);border-bottom:1px solid var(--b);padding:8px 14px 0}
+h1{font-size:17px;margin:0 0 2px}
+#st{font-size:13px;font-weight:600}
+nav{display:flex;gap:4px;margin-top:6px}
+nav button{flex:1;border:0;background:none;color:var(--m);padding:8px 2px;font:inherit;font-weight:600;border-bottom:3px solid transparent}
+nav button.on{color:var(--a);border-color:var(--a)}
+main{max-width:640px;margin:0 auto;padding:12px 14px 40px}
+label{display:block;margin:0 0 14px;font-weight:600}
+label small{color:var(--m);font-weight:400}
+input,select,textarea{display:block;width:100%;margin-top:4px;padding:9px 10px;font:inherit;color:var(--t);background:var(--sf);border:1px solid var(--b);border-radius:8px}
+em{display:block;font-style:normal;font-weight:400;font-size:13px;color:var(--m);margin-top:2px}
+h2{font-size:15px;margin:20px 0 8px;color:var(--a)}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.cd{background:var(--c);border:1px solid var(--b);border-radius:10px;margin:0 0 10px;padding:0 12px 10px}
+.cd summary{padding:10px 0;font-weight:700;cursor:pointer}
+.cd summary i{display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;border-radius:50%;background:var(--a);color:var(--c);font-size:12px;font-style:normal;margin-right:8px}
+.hd{margin:0 0 8px;font-size:16px}
+.r{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--b);font-size:14px}
+.r span{color:var(--m)}.r b{text-align:right}
+.nt{font-size:13px;color:var(--m);margin:6px 0 0}
+.ok{color:var(--ok)}.no{color:var(--no)}.wn{color:var(--wn)}
+.pk{display:block;width:100%;text-align:left;margin:0 0 6px;padding:8px 10px;font:inherit;color:var(--t);background:var(--sf);border:1px solid var(--b);border-radius:8px}
+.pk.on{border:2px solid var(--a)}
+.bt{padding:8px 12px;margin:4px 6px 0 0;font:inherit;font-weight:600;color:var(--c);background:var(--a);border:0;border-radius:8px}
+.ck{padding:8px 0;border-top:1px solid var(--b)}
+.ck b{display:block}
+.ck small{display:block;color:var(--m)}
+textarea{height:140px;font:12px/1.3 monospace}
+</style>
+</head>
+<body>
+<header>
+<h1>☀️ คำนวณขนาดระบบสูบน้ำโซลาร์เซลล์</h1>
+<span id="st"></span>
+<nav><button class="on" onclick="tab(0)">1 ข้อมูลหน้างาน</button><button onclick="tab(1)">2–8 คำนวณ</button><button onclick="tab(2)">9 สรุป</button></nav>
+</header>
+<main><section id="v0"></section><section id="v1" hidden></section><section id="v2" hidden></section></main>
+<script>
+const g=9.81,RHO=997,MU=0.00089,VMP_HOT=0.87,VOC_COLD=1.1;
+const STD=[20,25,32,40,50,65,80,100,125,150];
+const KT={e90:0.9,e45:0.5,gate:0.2,chk:2.5,teeS:0.6,teeB:1.8};
+const MAT={pvc:["PVC / PE (ผิวเรียบ)",0.0015],st:["เหล็กเหนียวใหม่",0.046],gi:["เหล็กอาบสังกะสี (GI)",0.15],ci:["เหล็กหล่อ",0.26]};
+const P=(id,type,install,H0,Qmax,Pin,etaP,etaM,motor,supply,V,I,rpm)=>({id,type,install,H0,Qmax,Pin,etaP,etaM,motor,supply,V,I,rpm});
+const C=(id,kind,Pmax,vdcmax,vmin,vmax,idc,Vout,Iout)=>({id,kind,Pmax,vdcmax,vmin,vmax,idc,Vout,Iout});
+let CAT={
+pumps:[P("SC-25","c","sub",25,6,400,.5,.82,"BLDC","DC",48,8.3,3000),P("SC-40","c","sub",40,10,900,.55,.85,"BLDC","DC",48,18.8,3000),P("SC-60","c","sub",60,12,1500,.58,.86,"PMSM","AC",220,4.6,2900),P("SC-90","c","sub",90,14,2500,.6,.87,"PMSM","AC",220,7.7,2900),P("SC-50H","c","sub",50,20,2000,.6,.87,"PMSM","AC",220,6.2,2900),P("SF-30","c","surf",30,18,1400,.5,.82,"Induction","AC",220,4.3,2900),P("SF-22H","c","surf",22,36,1600,.6,.85,"Induction","AC",220,4.9,2900),P("HR-120","pd","sub",120,3.5,2100,.45,.85,"PMSM","AC",220,6.5,1500)],
+ctls:[C("CTL-D1","DC",1000,150,60,120,30,48,25),C("INV-1.1","AC",1100,450,200,400,12,220,5),C("INV-2.2","AC",2200,450,200,400,18,220,9.6),C("INV-3.7","AC",3700,450,200,400,26,220,16)],
+panels:[{id:"PV-330",wp:330,vmp:37.4,imp:8.82,voc:45.6},{id:"PV-450",wp:450,vmp:41.1,imp:10.95,voc:49.4},{id:"PV-550",wp:550,vmp:42.5,imp:12.94,voc:51}]};
+const S={V:10000,R:5000,dw:30,dh:10,L:60,D:32,t:6,psh:5,pr:0.75,mat:"pvc",mode:"count",n:{e90:4,e45:0,gate:1,chk:1,teeS:0,teeB:0},pump:null,panel:null};
+const FD=[["V","น้ำที่ลูกค้าต้องใช้ต่อวัน","ลิตร/วัน","รวมทุกจุดใช้งาน (1,000 ลิตร = 1 ลบ.ม.)",100],
+["R","น้ำสำรองที่อยากมีไว้","ลิตร","ใช้ประเมินถังเก็บน้ำ เผื่อวันที่ไม่มีแดด (ไม่กระทบขนาดปั๊ม)",100],
+["dw","ระดับน้ำในบ่อ ลึกจากพื้นดิน (ขณะสูบ)","เมตร","วัดจากพื้นดินถึงผิวน้ำตอนปั๊มทำงาน ซึ่งต่ำกว่าตอนหยุดสูบ",0.5],
+["dh","จุดปล่อยน้ำสูงจากพื้นดิน","เมตร","ความสูงถังเก็บน้ำหรือจุดใช้งาน ถ้าปล่อยที่พื้นใส่ 0",0.5],
+["L","ความยาวท่อส่งน้ำรวม","เมตร","ท่อทั้งเส้นจากปั๊มถึงปลายทาง รวมแนวดิ่งและแนวราบ",1],
+["D","ขนาดท่อ (เส้นผ่านศูนย์กลางด้านใน)","มม.","ดูจากฉลากท่อ เช่น 1 นิ้ว ≈ 25–28, 1½ นิ้ว ≈ 40, 2 นิ้ว ≈ 50",1],
+["t","ชั่วโมงสูบน้ำต่อวัน","ชม./วัน","ปกติ 5–7 ชม. ช่วงแดดจัด (เกิน 8 ชม. จะไม่ได้แดดเต็ม)",0.5],
+["psh","ชั่วโมงแดดเต็มเทียบเท่า (PSH)","ชม./วัน","ประเทศไทยราว 4.5–5.5 ค่าแนะนำ 5.0",0.1],
+["pr","ประสิทธิภาพรวมของระบบ (PR)","0–1","ค่าแนะนำ 0.75 (ฝุ่น ความร้อน สายไฟ) ปรับได้ 0.6–0.85",0.01]];
+const FT=[["e90","ข้องอ 90°"],["e45","ข้องอ 45°"],["gate","ประตูน้ำ (Gate Valve)"],["chk","วาล์วกันกลับ (Check Valve)"],["teeS","ทีแยก น้ำไหลตรง"],["teeB","ทีแยก น้ำเลี้ยวออกข้าง"]];
+const $=id=>document.getElementById(id);
+const f=(x,d=1)=>isFinite(x)?(+x).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}):"–";
+const rw=(a,b)=>'<div class="r"><span>'+a+'</span><b>'+b+'</b></div>';
+const cd=(n,t,h,b)=>'<details class="cd" open><summary><i>'+n+'</i>'+t+'</summary><p class="hd">'+h+'</p>'+b+'</details>';
+
+function fric(Re,rel){
+ const T=r=>{let x=7;for(let i=0;i<80;i++)x=-2*Math.log10(rel/3.7+2.51*x/r);return 1/(x*x)};
+ if(Re<2300)return{f:64/Re,reg:"ไหลเรียบ (Laminar)"};
+ if(Re>4000)return{f:T(Re),reg:"ไหลปั่นป่วน (Turbulent)"};
+ const fl=64/2300;
+ return{f:fl+(T(4000)-fl)*(Re-2300)/1700,reg:"ช่วงเปลี่ยนผ่าน (ประมาณค่า)"};
+}
+const X=p=>p.type=="pd"?12:2,B=p=>p.type=="pd"?0.85:0.6;
+const H=(p,q)=>q>=p.Qmax?0:p.H0*(1-Math.pow(q/p.Qmax,X(p)));
+const eta=(p,q)=>{const b=B(p)*p.Qmax;return p.etaP*Math.max(0.15,1-Math.pow((q-b)/b,2))};
+const ptxt=p=>(p.type=="pd"?"ปั๊มปริมาตรแทนที่":"ปั๊มหอยโข่ง")+(p.install=="sub"?" แบบจุ่ม":" ผิวดิน");
+
+function arr(c,pn,Ppv){
+ const N=Math.ceil(Ppv/pn.wp-1e-9),lo=Math.ceil(c.vmin/(pn.vmp*VMP_HOT)),hi=Math.min(Math.floor(c.vdcmax/(pn.voc*VOC_COLD)),Math.floor(c.vmax/pn.vmp)),mn=Math.floor(c.idc/pn.imp);
+ if(lo>hi||mn<1)return null;
+ let b=null;
+ for(let a=lo;a<=hi;a++){const np=Math.ceil(N/a);if(np>mn)continue;const T=a*np;if(!b||T<b.T||(T==b.T&&np<b.Np))b={Ns:a,Np:np,T}}
+ return b||{Ns:hi,Np:mn,T:hi*mn,short:1};
+}
+
+function calc(){
+ const s=S;
+ if(!(s.V>0&&s.t>0&&s.D>0&&s.L>0&&s.psh>0&&s.pr>0&&CAT.pumps.length))return null;
+ const Q=s.V/1000/(s.t*3600),Qh=Q*3600,D=s.D/1000,A=Math.PI*D*D/4,v=Q/A;
+ const Re=RHO*v*D/MU,rel=MAT[s.mat][1]/1000/D,fr=fric(Re,rel);
+ const n=s.mode=="est"?{e90:Math.max(2,Math.round(s.L/15)),gate:1,chk:1}:s.n;
+ const K=Object.keys(KT).reduce((a,k)=>a+KT[k]*(n[k]||0),0);
+ const hv=v*v/(2*g),Hs=s.dw+s.dh,Hf=fr.f*s.L/D*hv,Hm=K*hv,TDH=Hs+Hf+Hm,kk=(Hf+Hm)/(Q*Q);
+ const ev=CAT.pumps.map(p=>{const h=H(p,Qh),mar=h-TDH,fitsDepth=p.install=="sub"||s.dw<=7;
+  return{p,h,mar,ok:mar>=0&&fitsDepth,why:mar<0?"เฮดไม่พอ (ให้ได้ "+f(h)+" ม.)":(fitsDepth?"":"บ่อลึกเกินที่ปั๊มผิวดินดูดได้")}});
+ const okl=ev.filter(e=>e.ok).sort((a,b)=>a.p.Pin-b.p.Pin);
+ const sel=ev.find(e=>e.p.id==s.pump)||okl[0]||ev.filter(e=>e.p.install=="sub"||s.dw<=7).sort((a,b)=>b.mar-a.mar)[0]||ev[0];
+ const p=sel.p;
+ let lo=0,hi=p.Qmax;
+ for(let i=0;i<60;i++){const m=(lo+hi)/2;H(p,m)>Hs+kk*Math.pow(m/3600,2)?lo=m:hi=m}
+ const Qo=H(p,0)>Hs?lo:0,Qs=Qo/3600,Ho=Hs+kk*Qs*Qs,Ph=RHO*g*Qs*Ho,ep=Qo>0?eta(p,Qo):0,Ps=ep?Ph/ep:0,eo=ep*p.etaM,T=Ps*60/(2*Math.PI*p.rpm);
+ const E=p.Pin*s.t,Ppv=E/(s.psh*s.pr);
+ const mots=CAT.ctls.filter(c=>c.kind==p.supply&&c.Vout==p.V&&c.Iout>=p.I&&c.Pmax>=p.Pin);
+ const pns=s.panel?CAT.panels.filter(x=>x.id==s.panel):CAT.panels,combos=[];
+ (mots.length?mots:CAT.ctls.filter(c=>c.kind==p.supply)).forEach(c=>pns.forEach(pn=>{const a=arr(c,pn,Ppv);if(a)combos.push({c,pn,a,wp:a.T*pn.wp})}));
+ combos.sort((x,y)=>(x.a.short||0)-(y.a.short||0)||x.c.Pmax-y.c.Pmax||x.wp-y.wp||x.a.T-y.a.T);
+ const cb=combos[0],ck=[],add=(l,ok,d,fx)=>ck.push({l,ok,d,fx});
+ add("ปั๊มส่งน้ำได้ตามที่ต้องการ",sel.ok,sel.ok?"ให้เฮด "+f(sel.h)+" ม. ที่ "+f(Qh,2)+" ลบ.ม./ชม. เผื่อไว้ "+f(sel.mar)+" ม.":(sel.why||"ไม่ผ่าน"),["pump","D","t"]);
+ add("ไฟจากแผงพอใช้ต่อวัน",!!cb&&!cb.a.short&&cb.wp>=Ppv,cb?"แผงรวม "+f(cb.wp/1000,2)+" kWp ผลิตได้ราว "+f(cb.wp*s.psh*s.pr/1000,2)+" kWh/วัน (ต้องการ "+f(E/1000,2)+")":"หาการต่อแผงที่ลงตัวไม่ได้",["pump","panel"]);
+ add("อินเวอร์เตอร์รองรับมอเตอร์ (กำลัง แรงดัน กระแสขาออก)",mots.length>0,mots.length?"รองรับ "+p.Pin+" W / "+p.V+" V / "+p.I+" A":"ไม่มีรุ่นในแคตตาล็อกที่รองรับ",["pump"]);
+ add("แรงดันแผงอยู่ในช่วงของอินเวอร์เตอร์",!!cb,cb?"แรงดันสตริง "+f(cb.a.Ns*cb.pn.vmp,0)+" V อยู่ในช่วง "+cb.c.vmin+"–"+cb.c.vmax+" V":"จำนวนแผงอนุกรมที่เหมาะสมไม่มี",["panel","pump"]);
+ add("กระแสแผงไม่เกินที่อินเวอร์เตอร์รับได้",!!cb&&!cb.a.short,cb?"กระแสรวม "+f(cb.a.Np*cb.pn.imp)+" A (รับได้ "+cb.c.idc+" A)":"ตรวจสอบไม่ได้",["pump","panel"]);
+ if(v<0.3||v>2.5)add("ความเร็วน้ำในท่อ",null,"อยู่ที่ "+f(v,2)+" m/s "+(v>2.5?"สูง เสี่ยงน้ำกระแทกและเฮดสูญเสียมาก":"ต่ำ เสี่ยงตะกอนสะสม")+" ควรปรับขนาดท่อ",["D"]);
+ if(s.t>8)add("ชั่วโมงสูบนาน",null,"เกิน 8 ชม./วัน แดดเต็มมีไม่ถึง ควรลดเวลาสูบหรือเพิ่มถังเก็บน้ำ",[]);
+ if(s.L<Hs)add("ความยาวท่อ",null,"สั้นกว่าความสูงยกน้ำ ("+f(Hs,0)+" ม.) ตรวจสอบตัวเลขอีกครั้ง",[]);
+ return{Q,Qh,A,v,Re,rel,fr,n,K,Hs,Hf,Hm,TDH,ev,sel,p,Qo,Ho,Ph,ep,Ps,eo,T,E,Ppv,mots,cb,ck,fails:ck.filter(x=>x.ok===false).length,warns:ck.filter(x=>x.ok===null).length};
+}
+
+const FX={D:"เพิ่มขนาดท่อ 1 เบอร์",t:"เพิ่มเวลาสูบ 1 ชม.",pump:"ลองปั๊มรุ่นอื่น",panel:"ให้ระบบเลือกแผงเอง"};
+function fix(a){
+ const R=calc();
+ if(a=="D")S.D=STD.find(x=>x>S.D)||S.D;
+ if(a=="t")S.t=Math.min(S.t+1,10);
+ if(a=="panel")S.panel=null;
+ if(a=="pump"){const o=R.ev.filter(e=>e.ok&&e.p.id!=R.p.id).sort((x,y)=>x.p.Pin-y.p.Pin);const alt=o.find(e=>e.p.Pin>R.p.Pin)||o[0];if(alt)S.pump=alt.p.id}
+ sync();update();
+}
+function sync(){["D","t"].forEach(k=>{const e=$("i_"+k);if(e)e.value=S[k]})}
+function tab(i){[0,1,2].forEach(j=>{$("v"+j).hidden=j!=i;document.querySelectorAll("nav button")[j].className=j==i?"on":""});scrollTo(0,0)}
+
+function build(){
+ const inp=d=>'<label>'+d[1]+' <small>('+d[2]+')</small><input id="i_'+d[0]+'" type="number" inputmode="decimal" min="0" step="'+d[4]+'" value="'+S[d[0]]+'" oninput="S.'+d[0]+'=+this.value;update()"><em>'+d[3]+'</em></label>';
+ const opt=Object.keys(MAT).map(k=>'<option value="'+k+'">'+MAT[k][0]+'</option>').join("");
+ $("v0").innerHTML='<h2>ขั้นที่ 1 ข้อมูลหน้างาน</h2>'+FD.slice(0,4).map(inp).join("")+'<div class="g">'+FD.slice(4,6).map(inp).join("")+'</div>'+FD.slice(6).map(inp).join("")+
+ '<label>วัสดุท่อ<select onchange="S.mat=this.value;update()">'+opt+'</select><em>ผิวท่อหยาบ น้ำเสียแรงเสียดทานมากขึ้น</em></label>'+
+ '<label>ข้อต่อและวาล์วในเส้นท่อ<select id="i_mode" onchange="S.mode=this.value;update()"><option value="count">นับเองตามจริง</option><option value="est">ประมาณให้เบื้องต้น (ข้องอ 1 ตัวต่อ 15 ม. + ประตูน้ำ + กันกลับ)</option></select><em>ถ้ายังนับไม่ครบ ให้เลือกประมาณ ระบบจะไม่ใช้ตัวเลขด้านล่าง</em></label><div class="g">'+
+ FT.map(x=>'<label>'+x[1]+'<input type="number" inputmode="numeric" min="0" step="1" value="'+S.n[x[0]]+'" oninput="S.n.'+x[0]+'=+this.value;update()"></label>').join("")+'</div>'+
+ '<button class="bt" onclick="tab(1)">ดูผลคำนวณ</button>'+
+ '<h2>แคตตาล็อกสินค้า (ตัวอย่างจำลอง)</h2><details class="cd"><summary>นำเข้า / แก้ไขข้อมูลสินค้าจริง (JSON)</summary><p class="nt">pumps: ปั๊มพร้อมมอเตอร์ (H0 เฮดสูงสุด m, Qmax ลบ.ม./ชม., Pin วัตต์ขาเข้า) · ctls: อินเวอร์เตอร์/คอนโทรลเลอร์ · panels: แผงโซลาร์ แก้แล้วกดนำเข้า</p><textarea id="cat"></textarea><button class="bt" onclick="imp()">นำเข้าแคตตาล็อก</button> <span id="cm" class="nt"></span></details>';
+ $("cat").value=JSON.stringify(CAT,null,1);
+}
+function imp(){
+ try{const j=JSON.parse($("cat").value);if(!(j.pumps&&j.pumps.length&&j.ctls&&j.panels&&j.panels.length))throw 0;CAT=j;S.pump=S.panel=null;$("cm").textContent="นำเข้าแล้ว";update()}catch(e){$("cm").textContent="รูปแบบข้อมูลไม่ถูกต้อง"}
+}
+
+function update(){
+ const R=calc();
+ if(!R){$("st").innerHTML='<span class="wn">กรอกข้อมูลให้ครบ (ค่าต้องมากกว่า 0)</span>';$("v1").innerHTML=$("v2").innerHTML='<p class="nt">ยังคำนวณไม่ได้</p>';return}
+ const stt=R.fails?'<span class="no">❌ ไม่ผ่าน '+R.fails+' ข้อ</span>':R.warns?'<span class="wn">⚠️ ผ่าน แต่มีข้อควรระวัง</span>':'<span class="ok">✅ ผ่านทุกข้อ</span>';
+ $("st").innerHTML=stt;
+ const {p,cb,sel}=R,s=S;
+ const dmn=Math.sqrt(4*R.Q/(Math.PI*2))*1000,dmx=Math.sqrt(4*R.Q/Math.PI)*1000;
+ const ktxt=Object.keys(KT).filter(k=>R.n[k]).map(k=>R.n[k]+"×"+KT[k]).join(" + ")||"0";
+ const s2=cd(2,"อัตราการไหลที่ต้องสูบ","ต้องสูบให้ได้ <b>"+f(R.Q*60000)+"</b> ลิตร/นาที ("+f(R.Qh,2)+" ลบ.ม./ชม.)",
+  rw("Q = V ÷ t",f(R.Q,6)+" m³/s")+rw("พื้นที่หน้าตัดท่อ A = πD²/4",f(R.A*1e4,2)+" cm²")+rw("ความเร็วน้ำ v = Q/A",'<span class="'+(R.v<0.3||R.v>2.5?"wn":"ok")+'">'+f(R.v,2)+" m/s</span>")+'<p class="nt">ขนาดท่อที่เหมาะ ≈ '+f(dmn,0)+'–'+f(dmx,0)+' มม. (ความเร็ว 1–2 m/s)</p>');
+ const s3=cd(3,"เฮดรวมของระบบ (TDH)","ต้องดันน้ำเทียบเท่าสูง <b>"+f(R.TDH)+"</b> เมตร",
+  rw("Hs ความสูงที่ต้องยกน้ำ",f(R.Hs)+" m")+rw("Hf แรงเสียดทานในท่อ (Darcy-Weisbach)",f(R.Hf,2)+" m")+rw("Hm ข้อต่อและวาล์ว (ΣK = "+f(R.K)+")",f(R.Hm,2)+" m")+
+  rw("Reynolds Re",f(R.Re,0))+rw("ลักษณะการไหล",R.fr.reg)+rw("ค่า f (Colebrook-White)",f(R.fr.f,4))+'<p class="nt">ΣK = '+ktxt+'</p>');
+ const pl=R.ev.map(e=>'<button class="pk'+(e.p.id==p.id?" on":"")+'" onclick="S.pump=\''+e.p.id+'\';update()"><b>'+e.p.id+'</b> '+ptxt(e.p)+' · '+e.p.Pin+' W<small class="'+(e.ok?"ok":"no")+'" style="display:block">'+(e.ok?"✓ ให้เฮด "+f(e.h)+" ม. ที่ "+f(R.Qh,2)+" ลบ.ม./ชม.":"✗ "+e.why)+'</small></button>').join("");
+ const s4=cd(4,"เลือกปั๊มและมอเตอร์",sel.ok?"แนะนำ <b>"+p.id+"</b> ("+ptxt(p)+")":'<span class="no">ไม่มีรุ่นที่ผ่าน แสดงรุ่นที่ใกล้เคียงที่สุด: '+p.id+'</span>',
+  '<button class="bt" onclick="S.pump=null;update()">ให้ระบบเลือกให้ (ประหยัดไฟที่สุดที่ผ่าน)</button><div style="margin-top:8px">'+pl+'</div>'+
+  rw("จุดทำงาน (Q @ H)",f(R.Qo,2)+" ลบ.ม./ชม. @ "+f(R.Ho)+" ม.")+rw("น้ำที่ได้ต่อวัน",f(R.Qo*s.t*1000,0)+" ลิตร")+rw("กำลังไฮดรอลิก Ph = ρgQH",f(R.Ph,0)+" W")+
+  rw("กำลังที่เพลา",f(R.Ps,0)+" W (แรงบิด "+f(R.T,2)+" N·m ที่ "+p.rpm+" rpm)")+rw("ประสิทธิภาพ ปั๊ม / มอเตอร์ / รวม",f(R.ep*100,0)+"% / "+f(p.etaM*100,0)+"% / "+f(R.eo*100,0)+"%")+
+  '<p class="nt">'+(s.dw>7?"บ่อลึกเกิน 7 ม. ควรใช้ปั๊มจุ่ม":"บ่อตื้น ใช้ปั๊มผิวดินได้")+(R.TDH>80&&R.Qh<5?" · เฮดสูงน้ำน้อย เหมาะปั๊มปริมาตรแทนที่":"")+" · มอเตอร์ "+p.motor+(p.supply=="DC"?": ประหยัดไฟ ควบคุมง่าย เหมาะระบบเล็ก":": PMSM ประสิทธิภาพสูง, Induction ทนทานราคาประหยัด")+'</p>');
+ const s5=cd(5,"พลังงานไฟฟ้าที่ต้องใช้","ใช้ไฟ <b>"+f(p.Pin/1000,2)+"</b> kW × "+f(s.t)+" ชม. = <b>"+f(R.E/1000,2)+"</b> kWh/วัน",rw("P (กำลังไฟขาเข้าตามสเปกผู้ผลิต)",p.Pin+" W")+rw("E = P × t",f(R.E,0)+" Wh/วัน"));
+ const popt='<option value="">อัตโนมัติ (แผงรวมน้อยที่สุด)</option>'+CAT.panels.map(x=>'<option value="'+x.id+'"'+(s.panel==x.id?" selected":"")+'>'+x.id+' ('+x.wp+' Wp)</option>').join("");
+ const s6=cd(6,"ขนาดแผงโซลาร์",cb?"ต้องการอย่างน้อย <b>"+f(R.Ppv/1000,2)+"</b> kWp → ใช้ <b>"+cb.pn.id+" × "+cb.a.T+"</b> แผง ("+f(cb.wp/1000,2)+" kWp)":"ต้องการอย่างน้อย <b>"+f(R.Ppv/1000,2)+"</b> kWp (ยังจัดแผงไม่ได้)",
+  rw("PPV = E ÷ (PSH × PR)",f(R.Ppv,0)+" W")+(cb?rw("การต่อแผง",cb.a.Ns+" อนุกรม × "+cb.a.Np+" ขนาน")+rw("แรงดัน Vmp / Voc (×1.1 อากาศเย็น)",f(cb.a.Ns*cb.pn.vmp,0)+" V / "+f(cb.a.Ns*cb.pn.voc*VOC_COLD,0)+" V")+rw("กระแสรวม",f(cb.a.Np*cb.pn.imp)+" A"):"")+'<label style="margin-top:8px">เลือกรุ่นแผง<select onchange="S.panel=this.value||null;update()">'+popt+'</select></label>');
+ const c=cb?cb.c:null;
+ const s7=cd(7,"อินเวอร์เตอร์และอุปกรณ์ควบคุม",c?"<b>"+c.id+"</b> ("+(c.kind=="AC"?"AC 3 เฟส":"DC")+" "+c.Pmax+" W, มี MPPT)":'<span class="no">ยังไม่มีรุ่นที่เหมาะ</span>',
+  (c?rw("ช่วงแรงดัน MPPT / Voc สูงสุด",c.vmin+"–"+c.vmax+" V / "+c.vdcmax+" V")+rw("กระแสเข้าสูงสุด",c.idc+" A")+rw("ขาออก",c.Vout+" V / "+c.Iout+" A"):"")+
+  '<p class="nt">ฟังก์ชันป้องกันที่ควรมี: ✓ แรงดันเกิน ✓ แรงดันต่ำ ✓ กระแสเกิน ✓ ปั๊มทำงานไม่มีน้ำ (Dry-run) ✓ กำลังไฟไม่พอ (Minimum Power) ✓ ควบคุมระดับน้ำถัง (ลูกลอยหรือเซนเซอร์ระดับน้ำ เป็นอุปกรณ์เสริม)</p>');
+ const s8=cd(8,"ตรวจสอบความเหมาะสม",stt,R.ck.map(x=>'<div class="ck"><b class="'+(x.ok===true?"ok":x.ok===false?"no":"wn")+'">'+(x.ok===true?"✓ ผ่าน":x.ok===false?"✗ ไม่ผ่าน":"⚠ ระวัง")+' · '+x.l+'</b><small>'+x.d+'</small>'+(x.ok!==true?x.fx.filter(k=>k!="panel"||s.panel).map(k=>'<button class="bt" onclick="fix(\''+k+'\')">'+FX[k]+'</button>').join(""):"")+'</div>').join("")+'<p class="nt">กดปุ่มแก้ไขแล้วระบบคำนวณตรวจสอบซ้ำทันที (วนกลับตามผังภาพที่ 3.1)</p>');
+ const nts='<details class="cd"><summary>ข้อควรระวังในการคำนวณ</summary><p class="nt">• หน่วย: ลิตร→ลบ.ม. (÷1,000), ชม.→วินาที (×3,600), มม.→เมตร (÷1,000) ก่อนใส่สูตรเสมอ<br>• f ของ Colebrook-White เป็นสมการวนซ้ำ ระบบคำนวณซ้ำจนลู่เข้า ช่วง Re 2,300–4,000 ใช้ค่าประมาณระหว่างสองช่วง<br>• จุดทำงานสมมติ Hf และ Hm แปรตาม Q² (f คงที่) ส่วนเส้นโค้งปั๊มในตัวอย่างเป็นสูตรจำลอง ใช้กราฟจริงของผู้ผลิตเมื่อสั่งซื้อ<br>• ไม่ได้บวกเฮดเผื่อความปลอดภัย (ควรเผื่อ 5–10% ที่ขอบผ่าน) และน้ำสำรองไม่กระทบขนาดปั๊ม<br>• PSH และ PR เป็นค่าประมาณ ตรวจกับพื้นที่จริง (เช่น PVWatts) แรงดันแผงตรวจที่ Vmp ×0.87 (ร้อน) และ Voc ×1.1 (เย็น)<br>• ถ้าไม่ผ่าน ให้เพิ่มท่อ เพิ่มเวลาสูบ หรือเปลี่ยนรุ่น แล้วตรวจซ้ำ</p></details>';
+ $("v1").innerHTML=s2+s3+s4+s5+s6+s7+s8+nts;
+ const rows=[["อัตราการไหลที่ต้องการ (Q)",f(R.Q*60000)+" ลิตร/นาที ("+f(R.Qh,2)+" ลบ.ม./ชม.)"],["เฮดรวมของระบบ (TDH)",f(R.TDH)+" ม."],["ปั๊มและมอเตอร์",p.id+" · "+ptxt(p)+" · มอเตอร์ "+p.motor+" "+p.V+" V"],["น้ำที่ได้ต่อวัน",f(R.Qo*s.t*1000,0)+" ลิตร (ต้องการ "+f(s.V,0)+")"],["น้ำสำรอง",f(s.R,0)+" ลิตร ≈ "+f(s.R/s.V,1)+" วัน เมื่อไม่มีแดด"],["กำลังไฟที่ต้องการ (P)",p.Pin+" W"],["พลังงานต่อวัน (E)",f(R.E/1000,2)+" kWh/วัน"],["แผงโซลาร์ขั้นต่ำ (PPV)",f(R.Ppv/1000,2)+" kWp"],["แผงที่เสนอ",cb?cb.pn.id+" × "+cb.a.T+" แผง = "+f(cb.wp/1000,2)+" kWp ("+cb.a.Ns+"S×"+cb.a.Np+"P)":"–"],["อินเวอร์เตอร์",c?c.id+" "+c.Pmax+" W · MPPT "+c.vmin+"–"+c.vmax+" V · ขาออก "+c.Vout+" V "+c.Iout+" A":"–"],["ระบบป้องกัน","แรงดันเกิน/ต่ำ, กระแสเกิน, Dry-run, Minimum Power, ระดับน้ำถัง"]];
+ const txt=rows.map(r=>r[0]+": "+r[1]).join("\n")+"\nสถานะ: "+(R.fails?"ไม่ผ่าน "+R.fails+" ข้อ":"ผ่านการตรวจสอบ");
+ $("v2").innerHTML='<h2>ขั้นที่ 9 สรุปผลการเลือกขนาดระบบ</h2><div class="cd" style="padding-top:6px">'+rows.map(r=>rw(r[0],r[1])).join("")+rw("สถานะการตรวจสอบ",stt)+'</div><button class="bt" id="cp">คัดลอกสรุป</button> <span id="cpm" class="nt"></span><p class="nt">ข้อมูลสินค้าเป็นตัวอย่างจำลอง ยืนยันสเปกกับผู้ผลิตก่อนเสนอราคา</p>';
+ $("cp").onclick=()=>{try{navigator.clipboard.writeText(txt).then(()=>$("cpm").textContent="คัดลอกแล้ว",()=>$("cpm").textContent="คัดลอกไม่ได้ กดค้างที่ข้อความเพื่อคัดลอก")}catch(e){$("cpm").textContent="คัดลอกไม่ได้ กดค้างที่ข้อความเพื่อคัดลอก"}};
+}
+build();update();
+</script>
+</body>
+</html>
